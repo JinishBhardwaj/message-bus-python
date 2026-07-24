@@ -1,0 +1,30 @@
+version: '3.9'
+
+# Self-contained dev-convenience broker for manually exercising this library
+# against a real RabbitMQ instance. The automated test suite (`make test`)
+# is fully mocked and does NOT depend on this compose file. Mirrors the
+# broker service defined in the message-bus-golang repo's test-harness
+# compose for cross-repo consistency, but has no dependency on that repo.
+
+services:
+  rabbitmq:
+    image: rabbitmq:3.13-management-alpine
+    ports:
+      - "5672:5672"      # AMQP
+      - "15672:15672"    # Management HTTP
+    environment:
+      RABBITMQ_DEFAULT_USER: guest
+      RABBITMQ_DEFAULT_PASS: guest
+    healthcheck:
+      test: rabbitmq-diagnostics -q ping
+      interval: 5s
+      timeout: 10s
+      retries: 10
+      start_period: 5s
+    restart: on-failure
+    networks:
+      - bus-network
+
+networks:
+  bus-network:
+    driver: bridge

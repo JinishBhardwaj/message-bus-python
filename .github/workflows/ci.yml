@@ -1,0 +1,54 @@
+name: CI
+
+on:
+  push:
+    branches: [develop]
+  pull_request:
+    branches: [develop]
+  workflow_dispatch: {}
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      # Checkout this repo into a named sibling directory under the shared
+      # GitHub Actions work root, so that ../message-bus-contracts/envelope
+      # (the uv editable source this package's pyproject.toml points at)
+      # resolves relative to it -- mirroring local dev layout exactly.
+      - name: Checkout message-bus-python
+        uses: actions/checkout@v4
+        with:
+          path: message-bus-python
+
+      - name: Checkout message-bus-contracts (sibling)
+        uses: actions/checkout@v4
+        with:
+          repository: JinishBhardwaj/message-bus-contracts
+          ref: develop
+          path: message-bus-contracts
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v3
+        with:
+          enable-cache: true
+
+      - name: Set up Python 3.12
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: uv sync (dev extra, editable envelope sibling)
+        working-directory: message-bus-python
+        run: uv sync --extra dev
+
+      - name: Lint
+        working-directory: message-bus-python
+        run: make lint
+
+      - name: Typecheck
+        working-directory: message-bus-python
+        run: make typecheck
+
+      - name: Test
+        working-directory: message-bus-python
+        run: make test
