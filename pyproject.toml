@@ -1,0 +1,115 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "messagebus"
+version = "0.1.0"
+description = "Provider-agnostic message bus core: envelope wire contract, Publisher/Consumer abstractions, and retry/ack/dead-letter semantics."
+readme = "README.md"
+requires-python = ">=3.12"
+license = "MIT"
+authors = [
+  { name = "Jinish Bhardwaj", email = "jbhardwaj@tucows.com" },
+]
+keywords = ["message-bus", "envelope", "async", "pubsub", "rabbitmq"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Operating System :: OS Independent",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3 :: Only",
+  "Topic :: System :: Distributed Computing",
+  "Typing :: Typed",
+]
+
+# Core depends on exactly one third-party distribution: the generated
+# messagebus.envelope.v1 protobuf bindings (messagebus-contracts-envelope,
+# from the message-bus-contracts repo's envelope/ artifact). It must NOT
+# depend on pika/aio-pika or any other provider SDK (DIP: provider adapters,
+# e.g. messagebus/rabbitmq, declare their own broker dependency as an
+# extra, layered on top of this package) and it must NOT depend on any
+# business-messages distribution (core knows the transport envelope only,
+# never concrete business message types).
+#
+# Wiring:
+#   DEV:  `pip install -e ../message-bus-contracts/envelope` (a sibling
+#         checkout) so this package resolves messagebus.envelope.v1 against
+#         the local, editable source tree. See that repo's envelope/
+#         pyproject.toml for why its own generated tree is laid out as an
+#         implicit PEP 420 namespace package under messagebus/, so it can
+#         coexist at import time with this package's own messagebus/
+#         (a regular package, i.e. one with __init__.py).
+#   PROD: `pip install "messagebus-contracts-envelope @ git+https://github.com/JinishBhardwaj/message-bus-contracts.git@<tag>#subdirectory=envelope"`
+#         (or an equivalent pinned index/artifact source) -- never the
+#         local editable path, and never the message-bus-business-messages
+#         distribution.
+dependencies = [
+  "messagebus-contracts-envelope>=0.1.0",
+]
+
+[project.urls]
+Homepage = "https://github.com/JinishBhardwaj/message-bus-python"
+Repository = "https://github.com/JinishBhardwaj/message-bus-python"
+Issues = "https://github.com/JinishBhardwaj/message-bus-python/issues"
+"Go implementation" = "https://github.com/JinishBhardwaj/message-bus-golang"
+
+[project.optional-dependencies]
+# The RabbitMQ adapter (src/messagebus/rabbitmq/) is the ONLY place in this
+# codebase permitted to import aio-pika. It is an optional extra, not a
+# core runtime dependency, so installing `messagebus` alone never pulls in
+# a broker SDK -- only `messagebus[rabbitmq]` does.
+rabbitmq = [
+  "aio-pika>=9.4,<11",
+]
+dev = [
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "mypy>=1.11",
+  "ruff>=0.6",
+  "types-protobuf>=5.29",
+  "messagebus[rabbitmq]",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/messagebus"]
+
+# DEV wiring only (see the `dependencies` comment above for the PROD git
+# source): resolves messagebus-contracts-envelope against the local sibling
+# checkout, editable, instead of PyPI/git. This section has no effect on
+# what a consumer of the published `messagebus` sdist/wheel resolves --
+# `tool.uv.sources` is a uv-local override, never published as part of this
+# project's own dependency metadata.
+[tool.uv.sources]
+messagebus-contracts-envelope = { path = "../message-bus-contracts/envelope", editable = true }
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+testpaths = ["tests"]
+
+[tool.mypy]
+python_version = "3.12"
+mypy_path = "src"
+packages = ["messagebus"]
+strict = true
+warn_unused_ignores = true
+
+# messagebus-contracts-envelope (messagebus.envelope.v1.envelope_pb2) is a
+# generated-code-only distribution with no py.typed marker (see that
+# distribution's pyproject.toml) -- it is a buf-generated tree, not
+# hand-written, so there is no first-party stub to add. types-protobuf
+# (declared under the dev extra) covers the google.protobuf.* runtime
+# itself; this override covers the one additional, third-party generated
+# subpackage this project imports that isn't covered by that stub package.
+[[tool.mypy.overrides]]
+module = "messagebus.envelope.v1.*"
+ignore_missing_imports = true
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "SIM"]
