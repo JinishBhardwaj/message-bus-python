@@ -127,7 +127,12 @@ async def _handle(
     num_stages: int = NUM_STAGES,
 ) -> None:
     await consumer._handle_delivery(
-        dlx, SOURCE, delivery, registry, max_retries, num_stages  # type: ignore[arg-type]
+        dlx,
+        SOURCE,
+        delivery,
+        registry,
+        max_retries,
+        num_stages,  # type: ignore[arg-type]
     )
 
 

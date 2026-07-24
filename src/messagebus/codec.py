@@ -237,9 +237,7 @@ def decode(data: bytes) -> Message:
         raise EnvelopeDecodeError(f"envelope is not valid protobuf: {exc}") from exc
 
     if env.schema_version not in _SUPPORTED_SCHEMA_VERSIONS:
-        raise EnvelopeDecodeError(
-            f"unsupported envelope schema_version: {env.schema_version!r}"
-        )
+        raise EnvelopeDecodeError(f"unsupported envelope schema_version: {env.schema_version!r}")
 
     _validate_id(env.id)
 

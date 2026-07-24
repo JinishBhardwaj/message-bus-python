@@ -158,9 +158,7 @@ class RabbitMQConsumer:
     # Per-source subscription
     # ------------------------------------------------------------------
 
-    async def _consume_one(
-        self, source: str, registry: HandlerRegistry, max_retries: int
-    ) -> None:
+    async def _consume_one(self, source: str, registry: HandlerRegistry, max_retries: int) -> None:
         channel = await self._connection.channel(publisher_confirms=True)
         try:
             retry_ttls = self._config.retry_ttls
@@ -176,9 +174,7 @@ class RabbitMQConsumer:
             dlx = await channel.declare_exchange(DLX_EXCHANGE, DLX_EXCHANGE_TYPE, durable=True)
 
             async def _on_message(message: AbstractIncomingMessage) -> None:
-                await self._handle_delivery(
-                    dlx, source, message, registry, max_retries, num_stages
-                )
+                await self._handle_delivery(dlx, source, message, registry, max_retries, num_stages)
 
             consumer_tag = await main_queue.consume(_on_message)
             try:
@@ -250,9 +246,7 @@ class RabbitMQConsumer:
         elif post.kind is OutcomeKind.REJECT:
             await self._terminal_reject_message(dlx, source, delivery, msg, post.reason, num_stages)
         else:  # OutcomeKind.NACK: transient failure, escalate to the next tiered-retry stage.
-            await self._escalate_to_next_stage(
-                dlx, source, delivery, msg, retry_count, num_stages
-            )
+            await self._escalate_to_next_stage(dlx, source, delivery, msg, retry_count, num_stages)
 
     # ------------------------------------------------------------------
     # Retry-stage escalation (new in cycle 2)

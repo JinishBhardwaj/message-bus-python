@@ -158,8 +158,6 @@ class TestConfigFromOptions:
             _config_from_options({"url": "amqp://x", "prefetch": True})
 
     def test_unrecognized_keys_are_ignored(self) -> None:
-        cfg = _config_from_options(
-            {"url": "amqp://x", "some_other_provider_setting": "irrelevant"}
-        )
+        cfg = _config_from_options({"url": "amqp://x", "some_other_provider_setting": "irrelevant"})
 
         assert cfg == Config(url="amqp://x")
